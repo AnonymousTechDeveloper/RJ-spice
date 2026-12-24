@@ -15,10 +15,47 @@ export class ClipPlayer {
   private ctx: AudioContext | null = null;
   private source: AudioBufferSourceNode | null = null;
   private finish: (() => void) | null = null;
+  /** Clips scheduled with playAt() (talk-over mode). */
+  private scheduled = new Set<AudioBufferSourceNode>();
 
-  private context(): AudioContext {
+  /** The shared AudioContext (also drives the background-proof AudioClock). */
+  context(): AudioContext {
     this.ctx ??= new AudioContext();
     return this.ctx;
+  }
+
+  /** Try to get the AudioContext running (it may start suspended until the page has had user interaction). */
+  async ensureRunning(): Promise<boolean> {
+    const ctx = this.context();
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {
+        /* ignore */
+      }
+    }
+    return ctx.state === "running";
+  }
+
+  /**
+   * Schedule a clip to start in `delayMs` on the audio clock (sample-accurate,
+   * not affected by background timer throttling). Resolves when it has ended.
+   */
+  playAt(buffer: AudioBuffer, delayMs: number, volume: number): Promise<void> {
+    const ctx = this.context();
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    source.buffer = buffer;
+    source.connect(gain).connect(ctx.destination);
+    this.scheduled.add(source);
+    return new Promise<void>((resolve) => {
+      source.onended = () => {
+        this.scheduled.delete(source);
+        resolve();
+      };
+      source.start(ctx.currentTime + Math.max(0, delayMs) / 1000);
+    });
   }
 
   /** Download and decode a clip ahead of time. */
@@ -48,8 +85,16 @@ export class ClipPlayer {
     this.finish = null;
   }
 
-  /** Stop whatever is playing (clip or browser speech). */
+  /** Stop whatever is playing or scheduled (clips or browser speech). */
   stop(): void {
+    for (const s of this.scheduled) {
+      try {
+        s.stop();
+      } catch {
+        /* not started yet / already stopped */
+      }
+    }
+    this.scheduled.clear();
     try {
       this.source?.stop();
     } catch {

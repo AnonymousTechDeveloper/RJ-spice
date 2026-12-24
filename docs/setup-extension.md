@@ -77,6 +77,7 @@ Click your **avatar (top right) → Spotify RJ**:
 | Setting | Default | Meaning |
 |---|---|---|
 | Server URL | `http://127.0.0.1:8765` | Where the companion server runs. |
+| Break style | Talk over | *Talk over the music*: the RJ speaks over the outro and the next intro (ducked, see [talk-over.md](talk-over.md)). *Pause the music*: stop, talk, play. |
 | Talk every N songs | `1` | 1 = between every song. Higher values save LLM quota. |
 | RJ volume | `1.0` | Volume of the RJ voice only (0–1.5). |
 | Start before end (ms) | `1200` | The RJ starts this long before the song ends (that bit of the song is skipped). **With Crossfade on, set this above the crossfade length.** |
@@ -85,6 +86,8 @@ Click your **avatar (top right) → Spotify RJ**:
 | Upcoming songs sent | `3` | How many queued songs the RJ knows about (it may tease them). |
 | Browser voice fallback | on | When the server sends text only, read it with the Windows voice. |
 | Show what the RJ says | on | Show the script as a notification while speaking. |
+
+**Talk-over** (used when Break style is *Talk over*): music volume while talking (0.25), fade length (1500 ms), gap between songs (400 ms), max/unknown outro (12 s / 8 s), max/unknown intro (15 s / 5 s). Details in [talk-over.md](talk-over.md#settings).
 
 Buttons:
 

@@ -37,6 +37,13 @@ class SegmentStyle(str, Enum):
     outro = "outro"  #: nothing is queued next - sign-off
 
 
+class TalkOverWindows(BaseModel):
+    """Time available for talking over music (talk-over mode), measured by the extension."""
+
+    outro_ms: int = Field(ge=0, le=60_000, description="Talk-over window at the end of the ending song")
+    intro_ms: int = Field(ge=0, le=60_000, description="Time from the next song's start until its vocals begin")
+
+
 class SegmentRequest(BaseModel):
     """Body of ``POST /segment``."""
 
@@ -48,6 +55,19 @@ class SegmentRequest(BaseModel):
     synthesize: bool = Field(default=True, description="False = return the script only (no TTS)")
     voice: str | None = Field(default=None, description="Voice id from GET /voices; omitted = server default")
     expressive: bool | None = Field(default=None, description="Mood-driven voice expression; omitted = TTS_EXPRESSIVE")
+    talkover: TalkOverWindows | None = Field(
+        default=None, description="Talk-over mode: write two parts sized to these windows (see docs/talk-over.md)")
+
+
+class SegmentPart(BaseModel):
+    """One separately voiced piece of a talk-over break."""
+
+    name: str = Field(description="outro (over the ending song) | intro (over the next song's intro)")
+    script: str
+    tts_text: str
+    word_budget: int
+    audio_url: str | None
+    duration_ms: int | None
 
 
 class SegmentResponse(BaseModel):
@@ -65,6 +85,8 @@ class SegmentResponse(BaseModel):
     tts_provider: str | None
     facts_used: list[str]
     timings_ms: dict[str, int]
+    parts: list[SegmentPart] | None = Field(
+        default=None, description="Talk-over mode only: the outro and intro parts, each with its own clip")
 
 
 class SpeakRequest(BaseModel):

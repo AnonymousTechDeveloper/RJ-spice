@@ -61,24 +61,28 @@ MAX_SOUND_TAGS = 2
 _TAG = re.compile(r"\[[^\]\n]{1,24}\]")
 
 
-def output_schema() -> dict:
-    """JSON schema for the LLM's answer (used for Gemini/Ollama structured output)."""
+def output_schema(talkover: bool = False) -> dict:
+    """JSON schema for the LLM's answer (used for Gemini/Ollama structured output).
+
+    Normal mode: ``{"mood", "script"}``. Talk-over mode: ``{"mood", "outro", "intro"}``
+    - two parts voiced separately so each can be timed to its own music window.
+    """
+    mood = {"type": "string", "enum": list(MOODS)}
+    if talkover:
+        return {
+            "type": "object",
+            "properties": {"mood": mood, "outro": {"type": "string"}, "intro": {"type": "string"}},
+            "required": ["mood", "outro", "intro"],
+        }
     return {
         "type": "object",
-        "properties": {
-            "mood": {"type": "string", "enum": list(MOODS)},
-            "script": {"type": "string"},
-        },
+        "properties": {"mood": mood, "script": {"type": "string"}},
         "required": ["mood", "script"],
     }
 
 
-def parse_llm_output(text: str) -> tuple[str, str | None]:
-    """Extract ``(script, mood)`` from the LLM answer.
-
-    Tolerates code fences and stray text around the JSON; if no JSON can be
-    found the whole answer is treated as the script (mood = None).
-    """
+def parse_llm_json(text: str) -> dict | None:
+    """Find the JSON object in an LLM answer (tolerates code fences and stray text)."""
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
     candidates = [cleaned]
     if (match := re.search(r"\{.*\}", cleaned, re.DOTALL)) is not None:
@@ -88,10 +92,39 @@ def parse_llm_output(text: str) -> tuple[str, str | None]:
             data = json.loads(candidate)
         except (json.JSONDecodeError, TypeError):
             continue
-        if isinstance(data, dict) and isinstance(data.get("script"), str):
-            mood = data.get("mood")
-            return data["script"], (mood.lower().strip() if isinstance(mood, str) else None)
+        if isinstance(data, dict):
+            return data
+    return None
+
+
+def _mood_of(data: dict) -> str | None:
+    mood = data.get("mood")
+    return mood.lower().strip() if isinstance(mood, str) else None
+
+
+def parse_llm_output(text: str) -> tuple[str, str | None]:
+    """Extract ``(script, mood)`` from the LLM answer.
+
+    If no JSON with a ``script`` can be found the whole answer is treated as
+    the script (mood = None). A talk-over answer (outro/intro) is joined.
+    """
+    data = parse_llm_json(text)
+    if data is not None:
+        if isinstance(data.get("script"), str):
+            return data["script"], _mood_of(data)
+        parts = [data.get(k) for k in ("outro", "intro") if isinstance(data.get(k), str) and data.get(k).strip()]
+        if parts:
+            return " ".join(parts), _mood_of(data)
     return text, None
+
+
+def parse_talkover(text: str) -> tuple[str, str, str | None] | None:
+    """Extract ``(outro, intro, mood)`` from a talk-over answer, or None if it isn't one."""
+    data = parse_llm_json(text)
+    if data is None or not isinstance(data.get("outro"), str):
+        return None
+    intro = data.get("intro") if isinstance(data.get("intro"), str) else ""
+    return data["outro"], intro, _mood_of(data)
 
 
 def normalize_mood(mood: str | None) -> str:

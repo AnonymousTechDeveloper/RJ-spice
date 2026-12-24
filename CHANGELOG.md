@@ -2,6 +2,17 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] - branch `feature/talk-over`
+
+### Added
+- **Talk-over mode** (radio style, the new default break style). The music ducks, the RJ talks over the end of the song (part 1), there's a short gap, then the next song starts ducked and the RJ introduces it over the instrumental intro (part 2), ending when the vocals come in. Then the volume fades back up. See `docs/talk-over.md`.
+  - Vocal timing from Spotify's synced lyrics (fallback: audio-analysis sections, then defaults) → outro/intro windows (`timing.ts`, `timingSources.ts`).
+  - Timeline planner (`talkover.ts`) that aligns part 1 with the ending song's end and part 2 with the next song's vocals, spilling into the gap when a part is too long.
+  - Server: `talkover: {outro_ms, intro_ms}` on `/segment` → word budgets (2.3 words/s), LLM JSON `{mood, outro, intro}`, each part capped and voiced separately → `parts[]` with real durations. Falls back to a single clip.
+  - Settings: break style, music volume while talking, fade, gap, max/unknown outro and intro.
+- **Background-proof timing.** Break triggers and the whole talk-over timeline run on the Web Audio clock (`clock.ts`), which Chromium doesn't throttle when Spotify is minimized. The pause-mode trigger uses it too.
+- Tests: 9 new extension tests (timing, windows, planner) and 6 server tests (budgets, two-part segments, caps, outro-only, fallback).
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

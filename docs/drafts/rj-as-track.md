@@ -50,5 +50,5 @@ fallback.
 
 ## Related
 
-- Talk-over / ducking idea (RJ speaks over the outro and the next intro): it could combine with this.
+- Talk-over / ducking: implemented on `feature/talk-over`, see [../talk-over.md](../talk-over.md). It could combine with this idea.
   Spotify crossfade would naturally overlap an RJ track with the end of one song and the start of the next.

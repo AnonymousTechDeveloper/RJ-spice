@@ -54,6 +54,11 @@ LLMs, especially small local ones, invent music trivia confidently: wrong years,
 
 During development, a naive MusicBrainz *recording* search returned "1994" for *Smells Like Teen Spirit* (a compilation reissue; the real answer is 1991). That's why the lookup now only uses release groups of type *Single* with no secondary type, matched on exact title and credited artist.
 
+## Break styles
+
+- **Pause** (below): pause, play the clip, next song.
+- **Talk-over** ([talk-over.md](talk-over.md)): the same prefetch and states, but the break is two clips scheduled on the Web Audio clock around a ducked Spotify volume: part 1 over the ending song, a short gap, part 2 over the next song's intro, timed with synced lyrics to end at the vocals.
+
 ## Extension state machine
 
 ```

@@ -24,7 +24,28 @@ from collections import deque
 from .config import Settings
 from .expression import MAX_SOUND_TAGS, MOODS, SOUND_TAGS
 from .grounding import TrackFacts
-from .models import SegmentRequest, SegmentStyle, Track
+from .models import SegmentRequest, SegmentStyle, TalkOverWindows, Track
+
+#: Speaking rate used to size talk-over parts (TTS voices average ~2.5 words/s;
+#: a little lower leaves breathing room so a part rarely overruns its window).
+WORDS_PER_SECOND = 2.3
+
+
+def word_budget(ms: int, minimum: int = 0) -> int:
+    """How many words fit into ``ms`` milliseconds of speech."""
+    return max(minimum, int(ms / 1000 * WORDS_PER_SECOND))
+
+
+def talkover_budgets(windows: TalkOverWindows, has_next: bool) -> tuple[int, int]:
+    """Word budgets ``(outro, intro)`` for a talk-over break.
+
+    The outro part gets at least 6 words; if the next song's intro is very
+    short (or there is no next song) the intro part may be tiny or empty -
+    the extension then lets the speech spill into a short silent gap.
+    """
+    outro = word_budget(windows.outro_ms, minimum=6)
+    intro = word_budget(windows.intro_ms, minimum=3) if has_next else 0
+    return outro, intro
 
 STYLE_INSTRUCTIONS: dict[SegmentStyle, str] = {
     SegmentStyle.mood: (
@@ -49,10 +70,11 @@ STYLE_INSTRUCTIONS: dict[SegmentStyle, str] = {
 }
 
 
-def build_system_prompt(settings: Settings, sound_tags: bool = False) -> str:
+def build_system_prompt(settings: Settings, sound_tags: bool = False, talkover: bool = False) -> str:
     """The RJ persona, the non-negotiable rules and the JSON output format.
 
     ``sound_tags`` allows inline cues like ``[chuckle]`` (Chatterbox Turbo only).
+    ``talkover`` switches the output to two parts (outro/intro) spoken over music.
     """
     persona = (
         f"You are {settings.rj_name}, the radio jockey (RJ) of {settings.station_name}, speaking "
@@ -69,13 +91,23 @@ Rules:
 - End right as the next song is about to start (e.g. by naming it), so the music can kick in.
 """.strip()
     moods = "\n".join(f"  - {m.name}: {m.hint}" for m in MOODS.values())
-    output = f"""
+    if talkover:
+        output = f"""
+TALK-OVER MODE: like a real radio host, you speak OVER the music - the end of the song that is finishing, then the instrumental intro of the next song - and you stop right before the next song's vocals begin ("hitting the post").
+Output: a JSON object {{"mood": "<mood>", "outro": "<part 1>", "intro": "<part 2>"}}.
+- "outro" is spoken over the last seconds of the ending song: react to it, back-announce it, or share a fact. Do NOT name or introduce the next song in the outro - save that for "intro" (unless "intro" must be empty).
+- "intro" is spoken over the next song's intro and must END by naming the next song (and/or artist), so the vocals come in right after your last word.
+- Respect the WORD BUDGETS in the task strictly; they are timed to the music. They override the sentence count above.
+- "mood" sets how your voice sounds for this link. Match it to the songs, the transition and the time of day. Pick one of:
+{moods}""".rstrip()
+    else:
+        output = f"""
 Output: a JSON object {{"mood": "<mood>", "script": "<what you say>"}}.
 - "mood" sets how your voice sounds for this link. Match it to the songs, the transition and the time of day. Pick one of:
 {moods}""".rstrip()
     if sound_tags:
         output += (
-            "\n- The script may contain at most ONE sound cue from this list, placed where a real host would "
+            "\n- Your words may contain at most ONE sound cue from this list, placed where a real host would "
             f"naturally do it (never as the first word): {' '.join(SOUND_TAGS)}. Most links need none. "
             "Never write any other bracketed text."
         )
@@ -102,8 +134,12 @@ def build_user_prompt(
     style: SegmentStyle,
     facts_next: TrackFacts | None,
     facts_current: TrackFacts | None,
+    budgets: tuple[int, int] | None = None,
 ) -> str:
-    """The per-segment prompt describing what's playing and what to say."""
+    """The per-segment prompt describing what's playing and what to say.
+
+    ``budgets`` = ``(outro_words, intro_words)`` in talk-over mode.
+    """
     lines = [f"SONG THAT JUST ENDED: {_describe(req.current)}"]
     if req.upcoming:
         lines.append(f"NEXT SONG (plays right after you): {_describe(req.upcoming[0])}")
@@ -132,6 +168,13 @@ def build_user_prompt(
     lines.append("FACTS (verified; the ONLY facts you may state):\n" + ("\n".join(facts) if facts else "(none)"))
 
     lines.append(f"YOUR TASK: {STYLE_INSTRUCTIONS[style]}")
+    if budgets is not None:
+        outro, intro = budgets
+        lines.append(f'WORD BUDGETS: "outro" about {outro} words (never more than {round(outro * 1.15)}).')
+        if intro:
+            lines.append(f'"intro" about {intro} words (never more than {round(intro * 1.15)}), ending with the next song\'s name.')
+        else:
+            lines.append('"intro" must be an empty string "" (no next song).')
     return "\n".join(lines)
 
 

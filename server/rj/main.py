@@ -35,9 +35,9 @@ from . import expression
 from .config import Settings, get_settings
 from .grounding import Grounder, TrackFacts
 from .llm import FallbackChain, LLMError, build_chain
-from .models import (SegmentRequest, SegmentResponse, SpeakRequest, SpeakResponse, VoiceInfo,
+from .models import (SegmentPart, SegmentRequest, SegmentResponse, SpeakRequest, SpeakResponse, VoiceInfo,
                      VoicesResponse)
-from .prompts import StylePicker, build_system_prompt, build_user_prompt, clean_script
+from .prompts import StylePicker, build_system_prompt, build_user_prompt, clean_script, talkover_budgets
 from .tts import TTSProvider, build_tts, write_wav
 from .voices import Voice, VoiceLibrary
 
@@ -205,6 +205,14 @@ def create_app(services: App | None = None) -> FastAPI:
 
     @app.post("/segment", response_model=SegmentResponse)
     async def segment(req: SegmentRequest, request: Request) -> SegmentResponse:
+        """Write and voice one talk-break.
+
+        Normal mode returns one clip (``audio_url``). Talk-over mode (``req.talkover``
+        set) returns two separately voiced ``parts`` - "outro" over the end of the
+        current song and "intro" over the next song's intro - sized to the windows
+        the extension measured. If the LLM doesn't produce two parts, the response
+        silently degrades to normal mode (``parts`` = null).
+        """
         rj: App = request.app.state.rj
         timings: dict[str, int] = {}
         t0 = time.perf_counter()
@@ -213,51 +221,88 @@ def create_app(services: App | None = None) -> FastAPI:
         timings["grounding"] = _ms(t0)
 
         style = rj.styles.pick(req, facts_next)
-        prompt = build_user_prompt(req, style, facts_next, facts_current)
+        talkover = req.talkover is not None
+        budgets = talkover_budgets(req.talkover, bool(req.upcoming)) if talkover else None
+        prompt = build_user_prompt(req, style, facts_next, facts_current, budgets=budgets)
 
         # Expression: the LLM always returns a mood; it shapes the voice only when enabled.
         expressive = rj.settings.tts_expressive if req.expressive is None else req.expressive
         variant = rj.tts_variant
         sound_tags = expressive and rj.settings.tts_sound_tags and variant == "turbo"
-        system = build_system_prompt(rj.settings, sound_tags=sound_tags)
+        keep_tags = expression.SOUND_TAGS if sound_tags else ()
+        system = build_system_prompt(rj.settings, sound_tags=sound_tags, talkover=talkover)
         log.debug("LLM prompt:\n%s", prompt)
 
         t1 = time.perf_counter()
         try:
-            raw, llm_used = await rj.llm.generate(system, prompt, json_schema=expression.output_schema())
+            raw, llm_used = await rj.llm.generate(system, prompt, json_schema=expression.output_schema(talkover))
         except LLMError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         timings["llm"] = _ms(t1)
 
-        raw_script, raw_mood = expression.parse_llm_output(raw)
+        def clean(text: str, cap: int) -> str:
+            return clean_script(text, cap, speaker_names=(rj.settings.rj_name,), keep_tags=keep_tags)
+
+        # --- Parse into one script, or two talk-over parts ------------------------
+        texts: list[tuple[str, str, int]] = []  # (part name, tts text, word budget)
+        parsed = expression.parse_talkover(raw) if talkover else None
+        if parsed is not None:
+            outro_raw, intro_raw, raw_mood = parsed
+            outro_budget, intro_budget = budgets
+            # Allow a little overrun; the extension absorbs it with a short silent gap.
+            texts.append(("outro", clean(outro_raw, round(outro_budget * 1.3) + 2), outro_budget))
+            if intro_budget and intro_raw.strip():
+                texts.append(("intro", clean(intro_raw, round(intro_budget * 1.3) + 2), intro_budget))
+        else:
+            if talkover:
+                log.warning("LLM didn't return outro/intro parts - falling back to a single script")
+            raw_script, raw_mood = expression.parse_llm_output(raw)
+            texts.append(("script", clean(raw_script, rj.settings.rj_max_words), rj.settings.rj_max_words))
+
         mood = expression.normalize_mood(raw_mood)
-        tts_text = clean_script(raw_script, rj.settings.rj_max_words, speaker_names=(rj.settings.rj_name,),
-                                keep_tags=expression.SOUND_TAGS if sound_tags else ())
+        tts_text = " ".join(t for _, t, _ in texts if t)
         script = expression.strip_tags(tts_text)
         params = expression.tts_params(mood if expressive else None, variant, rj.settings)
         voice = rj.voices.resolve(req.voice)
-        log.info("[%s | %s | voice %s via %s] %s", style.value, mood, voice.id, llm_used, tts_text)
+        for name, text, budget in texts:
+            log.info("[%s | %s | voice %s via %s] %s(%d/%d words) %s", style.value, mood, voice.id, llm_used,
+                     "" if name == "script" else f"{name} ", len(expression.strip_tags(text).split()), budget, text)
 
-        audio_url, tts_used = None, None
+        # --- Voice each piece -------------------------------------------------------
+        clips: list[tuple[str, int] | None] = []
         if req.synthesize:
             t2 = time.perf_counter()
-            try:
-                result = await rj.synthesize_to_file(tts_text, voice, params)
-            except Exception:  # noqa: BLE001 - text-only response is still useful
-                log.exception("TTS synthesis failed")
-                result = None
+            for _, text, _ in texts:
+                try:
+                    clips.append(await rj.synthesize_to_file(text, voice, params) if text else None)
+                except Exception:  # noqa: BLE001 - text-only response is still useful
+                    log.exception("TTS synthesis failed")
+                    clips.append(None)
             timings["tts"] = _ms(t2)
-            if result:
-                clip_id, _ = result
-                audio_url = str(request.url_for("audio", filename=f"{clip_id}.wav"))
-                tts_used = rj.tts.provider.name
+        else:
+            clips = [None] * len(texts)
+
+        def url(clip: tuple[str, int] | None) -> str | None:
+            return str(request.url_for("audio", filename=f"{clip[0]}.wav")) if clip else None
+
+        tts_used = rj.tts.provider.name if any(clips) else None
+        parts = None
+        audio_url = None
+        if parsed is not None:
+            parts = [
+                SegmentPart(name=name, script=expression.strip_tags(text), tts_text=text, word_budget=budget,
+                            audio_url=url(clip), duration_ms=clip[1] if clip else None)
+                for (name, text, budget), clip in zip(texts, clips)
+            ]
+        else:
+            audio_url = url(clips[0])
 
         timings["total"] = _ms(t0)
         used_facts = [*(facts_next.facts if facts_next else []), *(facts_current.facts if facts_current else [])]
         return SegmentResponse(
             id=uuid.uuid4().hex, script=script, tts_text=tts_text, style=style, mood=mood, voice=voice.id,
             tts_params=params, audio_url=audio_url, llm_provider=llm_used, tts_provider=tts_used,
-            facts_used=used_facts, timings_ms=timings,
+            facts_used=used_facts, timings_ms=timings, parts=parts,
         )
 
     @app.post("/tts", response_model=SpeakResponse)

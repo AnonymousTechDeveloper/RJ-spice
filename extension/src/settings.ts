@@ -28,6 +28,24 @@ export interface RJSettings {
   voice: string;
   /** Let the RJ's mood shape the voice (style tags / exaggeration). */
   expressive: boolean;
+
+  // ---- Talk-over (docs/talk-over.md) ----
+  /** "talkover" = speak over the outro/intro like a radio host; "pause" = stop the music and talk. */
+  mode: "talkover" | "pause";
+  /** Spotify volume while the RJ talks over music, as a fraction of the normal volume. */
+  duckLevel: number;
+  /** Length of the volume fades (ms). */
+  fadeMs: number;
+  /** Minimum silence between the two songs / breath between the two parts (ms). */
+  gapMs: number;
+  /** Talk over at most this much of the ending song (s). */
+  maxOutroS: number;
+  /** Outro window when the song's vocal timing is unknown (s). */
+  defaultOutroS: number;
+  /** Talk over at most this much of the next song's intro (s). */
+  maxIntroS: number;
+  /** Intro window when the next song's vocal start is unknown (s) - keep it short to avoid talking over the singer. */
+  defaultIntroS: number;
 }
 
 export const DEFAULT_SETTINGS: RJSettings = {
@@ -43,6 +61,14 @@ export const DEFAULT_SETTINGS: RJSettings = {
   showScript: true,
   voice: "",
   expressive: true,
+  mode: "talkover",
+  duckLevel: 0.25,
+  fadeMs: 1500,
+  gapMs: 400,
+  maxOutroS: 12,
+  defaultOutroS: 8,
+  maxIntroS: 15,
+  defaultIntroS: 5,
 };
 
 const KEY = "spotify-rj:settings";

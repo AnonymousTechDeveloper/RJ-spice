@@ -6,7 +6,8 @@
  *   Voice    - pick the RJ voice (from the server's GET /voices), preview it
  *              with any mood, upload a new reference clip, delete one, and
  *              toggle mood-based expression.
- *   Behaviour - timing/frequency/volume options.
+ *   Behaviour - break style (talk over / pause), timing, frequency, volume.
+ *   Talk-over - ducking level, fades, gap and window limits.
  *   Actions  - Save, Test connection, Reset defaults.
  */
 
@@ -15,6 +16,7 @@ import type { VoicesResponse } from "./rjClient";
 import { DEFAULT_SETTINGS, type RJSettings, saveSettings } from "./settings";
 
 type Field =
+  | { key: keyof RJSettings; label: string; help: string; type: "select"; options: [string, string][] }
   | { key: keyof RJSettings; label: string; help: string; type: "checkbox" }
   | { key: keyof RJSettings; label: string; help: string; type: "text" }
   | { key: keyof RJSettings; label: string; help: string; type: "number"; min: number; max: number; step: number };
@@ -22,6 +24,7 @@ type Field =
 const FIELDS: Field[] = [
   { key: "enabled", label: "Enabled", help: "Master switch for the RJ.", type: "checkbox" },
   { key: "serverUrl", label: "Server URL", help: "Where the companion server runs.", type: "text" },
+  { key: "mode", label: "Break style", help: "Talk over: the RJ speaks over the end of the song and the next song's intro, like radio (music ducked). Pause: music stops while the RJ talks.", type: "select", options: [["talkover", "Talk over the music (radio style)"], ["pause", "Pause the music"]] },
   { key: "everyNSongs", label: "Talk every N songs", help: "1 = between every song.", type: "number", min: 1, max: 20, step: 1 },
   { key: "volume", label: "RJ volume", help: "Volume of the RJ voice only (0 - 1.5).", type: "number", min: 0, max: 1.5, step: 0.05 },
   { key: "triggerMs", label: "Start before end (ms)", help: "Pause the song this long before it ends. If you use Crossfade, set this above the crossfade length.", type: "number", min: 200, max: 15000, step: 100 },
@@ -30,6 +33,17 @@ const FIELDS: Field[] = [
   { key: "upcomingCount", label: "Upcoming songs sent", help: "How many queued songs the RJ knows about.", type: "number", min: 1, max: 5, step: 1 },
   { key: "browserVoiceFallback", label: "Browser voice fallback", help: "Use the built-in Windows voice when the server sends no audio.", type: "checkbox" },
   { key: "showScript", label: "Show what the RJ says", help: "Display the script as a notification while speaking.", type: "checkbox" },
+];
+
+/** Talk-over specific options (shown in their own section). */
+const TALKOVER_FIELDS: Field[] = [
+  { key: "duckLevel", label: "Music volume while talking", help: "Fraction of your volume the music drops to under the RJ (0.25 = 25%).", type: "number", min: 0, max: 1, step: 0.05 },
+  { key: "fadeMs", label: "Fade length (ms)", help: "How long the music takes to fade down / back up.", type: "number", min: 0, max: 5000, step: 100 },
+  { key: "gapMs", label: "Gap between songs (ms)", help: "Minimum silence between the two songs.", type: "number", min: 0, max: 5000, step: 50 },
+  { key: "maxOutroS", label: "Max talk over song end (s)", help: "Talk over at most this much of the ending song (after its last vocals).", type: "number", min: 3, max: 30, step: 1 },
+  { key: "defaultOutroS", label: "Outro if unknown (s)", help: "Used when the song has no synced lyrics / analysis.", type: "number", min: 3, max: 30, step: 1 },
+  { key: "maxIntroS", label: "Max talk over next intro (s)", help: "Talk over at most this much of the next song's intro.", type: "number", min: 0, max: 30, step: 1 },
+  { key: "defaultIntroS", label: "Intro if unknown (s)", help: "Used when the next song's vocal start is unknown - keep it short so the RJ doesn't talk over the singer.", type: "number", min: 0, max: 30, step: 1 },
 ];
 
 /** Line used by the Preview button. The [chuckle] cue is dropped by the server for non-Turbo models. */
@@ -177,24 +191,36 @@ export function openSettings(controller: RJController, current: RJSettings, onSa
     el("h3", { textContent: "Behaviour" }),
   );
 
-  // -------------------------------------------------------------- Behaviour
-  const inputs = new Map<keyof RJSettings, HTMLInputElement>();
-  for (const field of FIELDS) {
-    const input = el("input", { type: field.type });
+  // -------------------------------------------------- Behaviour + Talk-over
+  const ALL_FIELDS = [...FIELDS, ...TALKOVER_FIELDS];
+  const inputs = new Map<keyof RJSettings, HTMLInputElement | HTMLSelectElement>();
+  const render = (field: Field) => {
+    let input: HTMLInputElement | HTMLSelectElement;
     const value = current[field.key];
-    if (field.type === "checkbox") input.checked = Boolean(value);
-    else input.value = String(value);
-    if (field.type === "number") Object.assign(input, { min: String(field.min), max: String(field.max), step: String(field.step) });
+    if (field.type === "select") {
+      input = el("select");
+      for (const [v, label] of field.options) input.append(el("option", { value: v, textContent: label }));
+      input.value = String(value);
+    } else {
+      input = el("input", { type: field.type });
+      if (field.type === "checkbox") input.checked = Boolean(value);
+      else input.value = String(value);
+      if (field.type === "number") Object.assign(input, { min: String(field.min), max: String(field.max), step: String(field.step) });
+    }
     inputs.set(field.key, input);
     root.append(el("label", { className: "srj-row" }, el("span", { textContent: field.label }), input,
       el("small", { textContent: field.help })));
-  }
+  };
+  FIELDS.forEach(render);
+  root.append(el("h3", { textContent: "Talk-over" }),
+    el("div", { className: "srj-note", textContent: "Used when Break style is \u201cTalk over the music\u201d. The RJ times itself to the songs' vocals using Spotify's synced lyrics (or audio analysis); when those are missing, the \u201cif unknown\u201d values are used. Turn Spotify's Crossfade off for best results." }));
+  TALKOVER_FIELDS.forEach(render);
 
   const read = (): RJSettings => {
     const next: Record<string, unknown> = { ...current };
-    for (const field of FIELDS) {
+    for (const field of ALL_FIELDS) {
       const input = inputs.get(field.key)!;
-      if (field.type === "checkbox") next[field.key] = input.checked;
+      if (field.type === "checkbox") next[field.key] = (input as HTMLInputElement).checked;
       else if (field.type === "number") {
         const n = Number(input.value);
         next[field.key] = Number.isFinite(n) ? Math.min(field.max, Math.max(field.min, n)) : DEFAULT_SETTINGS[field.key];
@@ -229,9 +255,9 @@ export function openSettings(controller: RJController, current: RJSettings, onSa
       }
     }),
     button("Reset defaults", () => {
-      for (const field of FIELDS) {
+      for (const field of ALL_FIELDS) {
         const input = inputs.get(field.key)!;
-        if (field.type === "checkbox") input.checked = Boolean(DEFAULT_SETTINGS[field.key]);
+        if (field.type === "checkbox") (input as HTMLInputElement).checked = Boolean(DEFAULT_SETTINGS[field.key]);
         else input.value = String(DEFAULT_SETTINGS[field.key]);
       }
       expressive.checked = DEFAULT_SETTINGS.expressive;

@@ -1,6 +1,7 @@
 /** HTTP client for the companion server (see docs/api.md). */
 
 import type { SegmentPayload } from "./playerState";
+import type { TalkOverWindows } from "./timing";
 
 export interface SegmentResponse {
   id: string;
@@ -17,6 +18,17 @@ export interface SegmentResponse {
   tts_provider: string | null;
   facts_used: string[];
   timings_ms: Record<string, number>;
+  /** Talk-over mode: separately voiced parts ("outro", "intro"). */
+  parts?: SegmentPart[] | null;
+}
+
+export interface SegmentPart {
+  name: "outro" | "intro" | string;
+  script: string;
+  tts_text: string;
+  word_budget: number;
+  audio_url: string | null;
+  duration_ms: number | null;
 }
 
 export interface VoiceInfo {
@@ -71,7 +83,7 @@ export class RJClient {
   }
 
   /** Ask the server to write and voice one talk-break. */
-  segment(payload: SegmentPayload & { style?: string; voice?: string; expressive?: boolean }): Promise<SegmentResponse> {
+  segment(payload: SegmentPayload & { style?: string; voice?: string; expressive?: boolean; talkover?: TalkOverWindows }): Promise<SegmentResponse> {
     return request(this.url("/segment"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },

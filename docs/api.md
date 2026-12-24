@@ -36,6 +36,7 @@ Write and voice one talk-break.
 | `synthesize` | no | `false` returns the script only (no TTS). |
 | `voice` | no | Voice id from `GET /voices`. If omitted or unknown, `TTS_DEFAULT_VOICE` is used. |
 | `expressive` | no | Mood-driven delivery on or off for this request. If omitted, `TTS_EXPRESSIVE` applies. |
+| `talkover` | no | `{"outro_ms": 8000, "intro_ms": 6000}` turns on talk-over mode: the LLM writes two parts sized to these windows and they're voiced separately (see `parts` below and [talk-over.md](talk-over.md)). |
 
 Track fields: `uri`, `name` (required), `artists` (list), `album`, `release_date`, `duration_ms`.
 
@@ -60,6 +61,16 @@ Track fields: `uri`, `name` (required), `artists` (list), `album`, `release_date
 
 - `script` is the display text without voice tags (also used by the browser-voice fallback); `tts_text` is exactly what the TTS spoke.
 - `mood` is the LLM's choice (one of the moods in `GET /voices`, default `warm`). `tts_params` shows how it was applied: a Turbo style-tag `prefix` + `temperature`, or `exaggeration`/`cfg_weight` for the standard model. Without expression these are the static `.env` values.
+- **Talk-over mode** (`talkover` sent): `audio_url` is `null` and `parts` holds the pieces, each with its own clip and real length:
+  ```json
+  "parts": [
+    {"name": "outro", "script": "Late night Friday energy with The Weeknd right there.", "tts_text": "…", "word_budget": 20,
+     "audio_url": "http://127.0.0.1:8765/audio/….wav", "duration_ms": 7120},
+    {"name": "intro", "script": "Dua Lipa takes us into orbit now with Levitating.", "tts_text": "…", "word_budget": 16,
+     "audio_url": "http://127.0.0.1:8765/audio/….wav", "duration_ms": 5480}
+  ]
+  ```
+  The intro part is missing when nothing is queued. If the LLM fails to return two parts, `parts` is `null` and a single `audio_url` is returned (normal mode).
 - `audio_url` is `null` when TTS is disabled, still loading after 120 s, or failed. The client should then fall back to its own speech.
 - `tts_provider` is `null` in that case.
 

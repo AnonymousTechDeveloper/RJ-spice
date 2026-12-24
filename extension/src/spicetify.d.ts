@@ -38,7 +38,19 @@ declare namespace Spicetify {
     function play(): void;
     function pause(): void;
     function next(): void;
+    /** 0-1 */
+    function getVolume(): number;
+    /** 0-1 */
+    function setVolume(level: number): void;
   }
+
+  /** Spotify's authenticated HTTP client (used for the internal lyrics endpoint). */
+  namespace CosmosAsync {
+    function get(url: string, body?: unknown, headers?: Record<string, string>): Promise<any>;
+  }
+
+  /** Audio analysis (sections, segments, beats...) of a track - internal API. */
+  function getAudioData(uri?: string): Promise<any>;
 
   /** Legacy queue object; items look like `{ contextTrack: { uri, metadata }, provider }`. */
   const Queue: { nextTracks?: any[] } | undefined;

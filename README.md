@@ -27,6 +27,10 @@ and Chatterbox speaks them on your own GPU.
 4. About a second before the song ends, it pauses Spotify, plays the RJ clip, then skips
    to the next song and resumes.
 
+**Talk-over mode** (the default) goes further: the music ducks, the RJ speaks over the end of the song,
+and introduces the next one over its instrumental intro, finishing right as the vocals start. It's timed
+with Spotify's synced lyrics; see [docs/talk-over.md](docs/talk-over.md).
+
 The LLM also picks a **mood** for each break (energetic, chill, dramatic, hushed…), and the voice
 follows it. You choose the **voice** (built-in or your own reference clips) in the extension's
 settings; see [docs/voices-and-expression.md](docs/voices-and-expression.md).
@@ -67,6 +71,7 @@ Step-by-step guides:
 
 - [Server setup](docs/setup-server.md): Python, CUDA, Chatterbox, Gemini, Ollama, every `.env` option
 - [Extension setup](docs/setup-extension.md): build, deploy, settings, DevTools
+- [Talk-over mode](docs/talk-over.md): the RJ speaks over the outro and the next intro, radio style
 - [Voices and expression](docs/voices-and-expression.md): choose or upload voices, mood-driven delivery
 - [Models and cost](docs/models.md): which LLM/TTS options exist, free-tier limits, VRAM budget
 - [HTTP API](docs/api.md): `/segment`, `/tts`, `/audio`, `/health`
@@ -82,6 +87,10 @@ spotifyRJ/
 │   ├── src/app.ts             entry: menu, settings, starts the controller
 │   ├── src/controller.ts      the state machine: prefetch → ready → pause/speak → next
 │   ├── src/decide.ts          pure per-tick decision logic (unit tested)
+│   ├── src/talkover.ts        talk-over timeline planner (unit tested)
+│   ├── src/timing.ts          vocal start/end from lyrics/analysis + window sizing (unit tested)
+│   ├── src/timingSources.ts   fetches synced lyrics / audio analysis from Spotify
+│   ├── src/clock.ts           background-proof Web Audio alarms + volume ducking
 │   ├── src/playerState.ts     reads current/next tracks + playback context from Spicetify
 │   ├── src/tracks.ts          pure converters for Spotify track objects (unit tested)
 │   ├── src/rjClient.ts        HTTP client for the server
@@ -107,7 +116,7 @@ spotifyRJ/
 
 ## Status and limitations (v0.1)
 
-- **Pause, talk, play** only. Talking over the song's outro (ducking) is a possible later feature.
-- The last ~1 s of each song with a break is cut, because that's when the RJ starts. The **Start before end** setting controls this.
+- Two break styles: **talk over** (ducking, radio style) and **pause, talk, play**.
+- The last ~1 s of a song with a break is cut (pause mode: **Start before end**; talk-over: 0.7 s, under the ducked outro).
 - Spotify **Crossfade/Automix** changes the track early. Turn it off, or set **Start before end** above the crossfade length.
 - Podcasts, audiobooks and ads are skipped (no RJ).

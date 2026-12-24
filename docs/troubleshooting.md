@@ -39,6 +39,20 @@ the Spotify DevTools console filtered by `SpotifyRJ` (see [setup-extension.md](s
 **The next song doesn't start after the RJ**
 - Some Spotify versions keep the paused state after `next()`. The extension calls `play()` 400 ms later. If that still fails, report the Spotify and Spicetify versions; `Spicetify.Player` internals change between versions.
 
+## Talk-over mode
+
+**The RJ talks over the singer**
+- The song has no synced lyrics, so the defaults were used. Check the console (`Talk-over windows … source: "none"`). Lower *Intro if unknown* / *Outro if unknown*, or lower *Max talk over…*.
+
+**The RJ voice gets quiet when the music ducks**
+- Spotify's volume may also affect the extension's audio on your client. Raise *RJ volume* (up to 1.5) and report it.
+
+**The volume stays low after a break**
+- That shouldn't happen: every abort path restores the volume. If it does, set the volume manually and send the console log (`Talk-over aborted/finished`).
+
+**Breaks start late or not at all with Spotify minimized**
+- The audio context may not be running yet. Click once anywhere in Spotify after starting it.
+
 ## Voices and expression
 
 **Upload fails with "Voice clip rejected: Audio prompt must be longer than 5 seconds"**
