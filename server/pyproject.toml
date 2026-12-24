@@ -1,0 +1,51 @@
+[project]
+name = "spotify-rj-server"
+version = "0.1.0"
+description = "Companion server for the SpotifyRJ Spicetify extension: fact grounding, LLM script writing and text-to-speech."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "starlette>=0.51",  # CORSMiddleware(allow_private_network=...)
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "google-genai>=1.0",
+    "python-multipart>=0.0.9",  # voice uploads (multipart/form-data)
+    "numpy",
+]
+
+[project.optional-dependencies]
+# The local GPU text-to-speech stack. Install with:  uv sync --extra tts
+# torch/torchaudio are pulled from the PyTorch CUDA 12.4 index (see [tool.uv.sources]).
+tts = [
+    "chatterbox-tts==0.1.7",
+    "torch==2.6.0",
+    "torchaudio==2.6.0",
+    # resemble-perth 1.0.1 (Chatterbox's watermarker) imports pkg_resources, which
+    # setuptools removed in v81. Without it the watermarker is None and loading fails.
+    "setuptools<81",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "respx>=0.21",
+]
+
+# Use the CUDA build of PyTorch on Windows/Linux (the default PyPI wheel on Windows is CPU-only).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+torchaudio = [{ index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+testpaths = ["tests"]
