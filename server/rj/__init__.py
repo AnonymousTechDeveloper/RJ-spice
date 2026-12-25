@@ -1,4 +1,4 @@
-"""SpotifyRJ companion server.
+"""RJ-spice companion server.
 
 Receives the current Spotify playback state from the Spicetify extension, then:
 

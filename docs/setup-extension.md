@@ -1,6 +1,6 @@
 # Extension setup
 
-The extension is a single JavaScript file (`extension/dist/spotify-rj.js`) that Spicetify
+The extension is a single JavaScript file (`extension/dist/rj-spice.js`) that Spicetify
 injects into the Spotify desktop client.
 
 ## Prerequisites
@@ -14,23 +14,23 @@ injects into the Spotify desktop client.
 From PowerShell (or WSL; the deploy script handles both):
 
 ```powershell
-cd D:\dev\spotifyRJ\extension
+cd D:\dev\RJ-spice\extension
 npm install
 npm run install-extension
 ```
 
 `install-extension` runs three steps:
 
-1. `npm run build` bundles `src/` with esbuild into `dist/spotify-rj.js`.
+1. `npm run build` bundles `src/` with esbuild into `dist/rj-spice.js`.
 2. It copies the file into `%APPDATA%\spicetify\Extensions\`.
-3. It runs `spicetify config extensions spotify-rj.js` and `spicetify apply`, which restarts Spotify.
+3. It runs `spicetify config extensions rj-spice.js` and `spicetify apply`, which restarts Spotify.
 
 Doing the same by hand:
 
 ```powershell
 npm run build
-copy dist\spotify-rj.js $env:APPDATA\spicetify\Extensions\
-spicetify config extensions spotify-rj.js
+copy dist\rj-spice.js $env:APPDATA\spicetify\Extensions\
+spicetify config extensions rj-spice.js
 spicetify apply
 ```
 
@@ -43,16 +43,30 @@ spicetify apply     # or, with DevTools enabled, reload Spotify with Ctrl+Shift+
 
 `npm run watch` rebuilds on every save, but you still need to copy and reload.
 
-### Uninstall
+### Upgrading from SpotifyRJ (before the rename)
+
+The project used to be called SpotifyRJ and the extension file `spotify-rj.js`. `npm run install-extension`
+deletes the old file from the Extensions folder and unregisters it, so the old and new builds don't both
+run. Doing it by hand:
 
 ```powershell
 spicetify config extensions spotify-rj.js-
+del $env:APPDATA\spicetify\Extensions\spotify-rj.js
+spicetify apply
+```
+
+Saved settings carry over: the extension falls back to the old `spotify-rj:settings` key until you save again.
+
+### Uninstall
+
+```powershell
+spicetify config extensions rj-spice.js-
 spicetify apply
 ```
 
 ## Using it
 
-Click your **avatar (top right) → Spotify RJ**:
+Click your **avatar (top right) → RJ-spice**:
 
 | Item | Action |
 |---|---|
@@ -94,7 +108,7 @@ Buttons:
 - **Test connection** calls `/health`, shows the LLM, TTS and grounding status, and refreshes the voice list.
 - **Reset defaults** restores the default values in the form. Nothing is saved until you press **Save**.
 
-Settings are stored in Spotify's local storage (`spotify-rj:settings`) and survive restarts and re-applies.
+Settings are stored in Spotify's local storage (`rj-spice:settings`) and survive restarts and re-applies.
 
 ## Debugging with DevTools
 
@@ -105,10 +119,10 @@ spicetify apply
 
 Then right-click an empty area of Spotify and pick **Inspect Element** (or press Ctrl+Shift+I). In the **Console**:
 
-- Filter by `SpotifyRJ` to see the extension's log: each segment request payload, `Segment ready [style] via …` with timings and the script, resets (skip, queue change), and errors.
-- `SpotifyRJ.phase` shows the current state (`idle`, `prefetching`, `ready`, `holding`, `speaking`).
-- `SpotifyRJ.segment` shows the prepared segment (script, facts, audio).
-- `SpotifyRJ.talkAfterThisSong()` is the same as the menu item.
+- Filter by `RJ-spice` to see the extension's log: each segment request payload, `Segment ready [style] via …` with timings and the script, resets (skip, queue change), and errors.
+- `RJSpice.phase` shows the current state (`idle`, `prefetching`, `ready`, `holding`, `speaking`).
+- `RJSpice.segment` shows the prepared segment (script, facts, audio).
+- `RJSpice.talkAfterThisSong()` is the same as the menu item.
 - `Spicetify.Player.data` is the raw player state the extension reads.
 
 ## Running the extension's tests

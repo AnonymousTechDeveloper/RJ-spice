@@ -1,7 +1,7 @@
 # Server setup (Windows)
 
 The companion server runs **natively on Windows** next to Spotify. All commands are for
-PowerShell, run from `D:\dev\spotifyRJ\server`.
+PowerShell, run from `D:\dev\RJ-spice\server`.
 
 ## 1. Install uv
 
@@ -27,7 +27,7 @@ driver from NVIDIA if not. You don't need to install the CUDA toolkit; the PyTor
 ## 3. Install dependencies
 
 ```powershell
-cd D:\dev\spotifyRJ\server
+cd D:\dev\RJ-spice\server
 uv sync --extra tts
 ```
 
@@ -156,5 +156,5 @@ The tests use fake LLM/TTS providers and mocked HTTP, so they need no network, G
 Create a shortcut in `shell:startup` with this target:
 
 ```
-powershell -WindowStyle Minimized -Command "cd D:\dev\spotifyRJ\server; uv run python -m rj"
+powershell -WindowStyle Minimized -Command "cd D:\dev\RJ-spice\server; uv run python -m rj"
 ```

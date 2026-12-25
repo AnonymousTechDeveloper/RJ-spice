@@ -1,6 +1,6 @@
-/** Prefixed console logging. Filter DevTools console by "SpotifyRJ". */
+/** Prefixed console logging. Filter DevTools console by "RJ-spice". */
 
-const PREFIX = "%c[SpotifyRJ]";
+const PREFIX = "%c[RJ-spice]";
 const STYLE = "color:#1db954;font-weight:bold";
 
 export const log = {

@@ -20,7 +20,7 @@ Write-Host "Facts   :"; $res.facts_used | ForEach-Object { Write-Host "  - $_" }
 Write-Host "`nScript  : $($res.script)`n"
 
 if ($res.audio_url) {
-    $out = Join-Path $env:TEMP "spotify-rj-test.wav"
+    $out = Join-Path $env:TEMP "rj-spice-test.wav"
     Invoke-WebRequest -Uri $res.audio_url -OutFile $out
     (New-Object Media.SoundPlayer $out).PlaySync()
 }

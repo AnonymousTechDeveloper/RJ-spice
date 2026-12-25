@@ -1,7 +1,7 @@
 [project]
-name = "spotify-rj-server"
+name = "rj-spice-server"
 version = "0.1.0"
-description = "Companion server for the SpotifyRJ Spicetify extension: fact grounding, LLM script writing and text-to-speech."
+description = "Companion server for the RJ-spice Spicetify extension: fact grounding, LLM script writing and text-to-speech."
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [

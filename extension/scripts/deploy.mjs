@@ -1,4 +1,4 @@
-// Copies dist/spotify-rj.js into Spicetify's Extensions folder.
+// Copies dist/rj-spice.js into Spicetify's Extensions folder.
 //
 //   node scripts/deploy.mjs           -> copy only
 //   node scripts/deploy.mjs --apply   -> copy, register the extension and run `spicetify apply`
@@ -6,10 +6,13 @@
 // Works from Windows (uses %APPDATA%) and from WSL (asks Windows for %APPDATA%
 // and converts it with `wslpath`). Override with SPICETIFY_EXTENSIONS_DIR.
 import { execSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 
-const FILE = "spotify-rj.js";
+const FILE = "rj-spice.js";
+// File name before the project was renamed from SpotifyRJ. Removed on deploy so the old
+// and new builds never run side by side.
+const LEGACY_FILE = "spotify-rj.js";
 const isWsl = process.platform === "linux" && !!process.env.WSL_DISTRO_NAME;
 
 function extensionsDir() {
@@ -40,10 +43,25 @@ mkdirSync(dir, { recursive: true });
 copyFileSync(src, join(dir, FILE));
 console.log(`Copied ${src} -> ${join(dir, FILE)}`);
 
+const legacy = join(dir, LEGACY_FILE);
+const hadLegacy = existsSync(legacy);
+if (hadLegacy) {
+  unlinkSync(legacy);
+  console.log(`Removed the old pre-rename build ${legacy}`);
+}
+
 if (process.argv.includes("--apply")) {
+  if (hadLegacy) {
+    try {
+      spicetify(`config extensions ${LEGACY_FILE}-`); // unregister the old name
+    } catch {
+      console.warn(`Could not unregister ${LEGACY_FILE}; run: spicetify config extensions ${LEGACY_FILE}-`);
+    }
+  }
   spicetify(`config extensions ${FILE}`); // idempotent: Spicetify ignores duplicates
   spicetify("apply");
 } else {
   console.log(`Next (first time only): spicetify config extensions ${FILE}  &&  spicetify apply`);
+  if (hadLegacy) console.log(`Also unregister the old name: spicetify config extensions ${LEGACY_FILE}-`);
   console.log("Later updates: just run `spicetify apply` (or reload Spotify with Ctrl+Shift+R if DevTools are enabled).");
 }

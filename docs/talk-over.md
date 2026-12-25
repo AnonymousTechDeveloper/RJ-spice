@@ -18,7 +18,7 @@ Instead of stopping the music, the RJ talks **over** it, like a real radio host:
 4. **Part 2, "intro".** The next song starts ducked, and the RJ introduces it over the instrumental intro, timed to **end exactly when the vocals start** ("hitting the post").
 5. **Un-duck.** The volume fades back up as the singer comes in.
 
-Choose it in *Spotify RJ → Settings… → Break style → "Talk over the music (radio style)"*. That's the default on this branch. "Pause the music" is the original mode.
+Choose it in *RJ-spice → Settings… → Break style → "Talk over the music (radio style)"*. That's the default on this branch. "Pause the music" is the original mode.
 
 ## How the timing works
 
@@ -102,7 +102,7 @@ The 250 ms tick still runs as a backup and handles skips and queue changes.
 
 ## Debugging
 
-Filter the DevTools console by `SpotifyRJ`:
+Filter the DevTools console by `RJ-spice`:
 - `Talk-over windows {outro_ms, intro_ms} {current: {vocalStartMs, vocalEndMs, source}, next: …}` shows which timing source was used (`lyrics`, `analysis` or `none`).
 - `Segment ready [talkover | …]` lists both parts with their text and word budgets.
 - `Talk-over starting {remainingMs, part1At, pauseAt, nextAt, part2At, unduckAt, endAt}` is the actual timeline.

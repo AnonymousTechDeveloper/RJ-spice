@@ -13,6 +13,12 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - **Background-proof timing.** Break triggers and the whole talk-over timeline run on the Web Audio clock (`clock.ts`), which Chromium doesn't throttle when Spotify is minimized. The pause-mode trigger uses it too.
 - Tests: 9 new extension tests (timing, windows, planner) and 6 server tests (budgets, two-part segments, caps, outro-only, fallback).
 
+### Changed
+- **Renamed the project from SpotifyRJ to RJ-spice.**
+  - Extension file `rj-spice.js` (was `spotify-rj.js`); profile menu entry and settings popup "RJ-spice"; console prefix `[RJ-spice]`; DevTools handle `window.RJSpice` (was `window.SpotifyRJ`); settings key `rj-spice:settings`.
+  - npm package `rj-spice`, Python project `rj-spice-server`, server User-Agent `RJ-spice/0.1`.
+  - Upgrading: `npm run install-extension` removes and unregisters the old `spotify-rj.js`. Saved settings are read from the old key until you save again. See `docs/setup-extension.md`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

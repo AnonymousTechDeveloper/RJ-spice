@@ -5,7 +5,7 @@ Two features control how the RJ sounds:
 1. **Voice selection.** Pick which voice speaks: Chatterbox's built-in voice or any voice cloned from a short reference clip.
 2. **Dynamic expression.** For every talk-break the LLM also picks a **mood**, and the voice follows it: a hyped Friday-night link sounds different from a hushed 2 AM one.
 
-Both are controlled from **Spotify → avatar → Spotify RJ → Settings… → Voice**.
+Both are controlled from **Spotify → avatar → RJ-spice → Settings… → Voice**.
 
 ## Voices
 
@@ -83,7 +83,7 @@ Invoke-RestMethod -Method Post http://127.0.0.1:8765/tts -ContentType applicatio
   -Body '{"text": "Big night ahead [chuckle], here we go!", "voice": "builtin", "mood": "dramatic"}'
 ```
 
-During playback, the DevTools console (filter `SpotifyRJ`) logs every break as
+During playback, the DevTools console (filter `RJ-spice`) logs every break as
 `Segment ready [style | mood | voice …]` with the exact text sent to the TTS and the applied settings. The notification shows a mood emoji (⚡ energetic, ☀️ cheerful, 🧡 warm, 🌙 chill, 🎭 dramatic, 📼 nostalgic, 😏 playful, 🤫 hushed).
 
 ### Turning it off

@@ -1,5 +1,5 @@
 {
-  "name": "spotify-rj",
+  "name": "rj-spice",
   "version": "0.1.0",
   "private": true,
   "description": "Spicetify extension that adds an AI radio jockey (RJ) between songs.",
