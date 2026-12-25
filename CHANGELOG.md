@@ -2,6 +2,14 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- **Renamed the project from SpotifyRJ to RJ-spice.**
+  - Extension file `rj-spice.js` (was `spotify-rj.js`); profile menu entry and settings popup "RJ-spice"; console prefix `[RJ-spice]`; DevTools handle `window.RJSpice` (was `window.SpotifyRJ`); settings key `rj-spice:settings`.
+  - npm package `rj-spice`, Python project `rj-spice-server`, server User-Agent `RJ-spice/0.1`.
+  - Upgrading: `npm run install-extension` removes and unregisters the old `spotify-rj.js`. Saved settings are read from the old key until you save again. See `docs/setup-extension.md`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

@@ -1,14 +1,14 @@
 /**
- * SpotifyRJ - Spicetify extension entry point.
+ * RJ-spice - Spicetify extension entry point.
  *
  * Waits for the Spicetify APIs to be ready, starts the RJ controller and adds
- * a "Spotify RJ" sub-menu to the profile menu (top-right avatar):
+ * a "RJ-spice" sub-menu to the profile menu (top-right avatar):
  *
  *   - Enabled                 toggle the RJ on/off
  *   - Talk after this song    force a break at the end of the current song
  *   - Settings…               open the settings popup
  *
- * For debugging, the controller is exposed as `window.SpotifyRJ` in DevTools.
+ * For debugging, the controller is exposed as `window.RJSpice` in DevTools.
  */
 
 import { RJController } from "./controller";
@@ -50,10 +50,10 @@ async function main(): Promise<void> {
       controller.settingsChanged();
     }),
   );
-  new Spicetify.Menu.SubMenu("Spotify RJ", [enabledItem, talkItem, settingsItem]).register();
+  new Spicetify.Menu.SubMenu("RJ-spice", [enabledItem, talkItem, settingsItem]).register();
 
   controller.start();
-  (window as unknown as { SpotifyRJ: RJController }).SpotifyRJ = controller;
+  (window as unknown as { RJSpice: RJController }).RJSpice = controller;
   log.info("loaded", settings);
 }
 

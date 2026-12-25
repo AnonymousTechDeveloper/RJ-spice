@@ -1,4 +1,4 @@
-# SpotifyRJ companion server
+# RJ-spice companion server
 
 FastAPI service that grounds, writes and voices the RJ's talk-breaks.
 

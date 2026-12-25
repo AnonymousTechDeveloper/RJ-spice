@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────────── Spotify desktop (Windows) ────────────────────────────┐
-│  Spicetify extension  (extension/dist/spotify-rj.js)                                │
+│  Spicetify extension  (extension/dist/rj-spice.js)                                │
 │                                                                                     │
 │  app.ts ──▶ RJController (controller.ts)                                            │
 │               │  listens: songchange, onplaypause, 250 ms tick                      │

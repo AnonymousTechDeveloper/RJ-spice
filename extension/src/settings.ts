@@ -1,6 +1,6 @@
 /**
  * User settings, persisted in Spicetify.LocalStorage (survives restarts).
- * Edited through the "Spotify RJ → Settings…" profile-menu entry.
+ * Edited through the "RJ-spice → Settings…" profile-menu entry.
  */
 
 export interface RJSettings {
@@ -45,11 +45,13 @@ export const DEFAULT_SETTINGS: RJSettings = {
   expressive: true,
 };
 
-const KEY = "spotify-rj:settings";
+const KEY = "rj-spice:settings";
+/** Storage key used before the project was renamed from SpotifyRJ; read as a fallback so saved settings carry over. */
+const LEGACY_KEY = "spotify-rj:settings";
 
 export function loadSettings(): RJSettings {
   try {
-    const raw = Spicetify.LocalStorage.get(KEY);
+    const raw = Spicetify.LocalStorage.get(KEY) ?? Spicetify.LocalStorage.get(LEGACY_KEY);
     return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}) };
   } catch {
     return { ...DEFAULT_SETTINGS };

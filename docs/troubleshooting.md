@@ -1,13 +1,13 @@
 # Troubleshooting
 
-Start with **avatar → Spotify RJ → Settings… → Test connection**, the server's console log, and
-the Spotify DevTools console filtered by `SpotifyRJ` (see [setup-extension.md](setup-extension.md#debugging-with-devtools)).
+Start with **avatar → RJ-spice → Settings… → Test connection**, the server's console log, and
+the Spotify DevTools console filtered by `RJ-spice` (see [setup-extension.md](setup-extension.md#debugging-with-devtools)).
 
 ## Extension
 
-**No "Spotify RJ" entry in the profile menu**
-- Run `spicetify config extensions` and check that `spotify-rj.js` is listed, then `spicetify apply`.
-- Check that the file exists: `dir $env:APPDATA\spicetify\Extensions\spotify-rj.js`.
+**No "RJ-spice" entry in the profile menu**
+- Run `spicetify config extensions` and check that `rj-spice.js` is listed, then `spicetify apply`.
+- Check that the file exists: `dir $env:APPDATA\spicetify\Extensions\rj-spice.js`.
 - After a Spotify update Spicetify is removed. Run `spicetify backup apply` (or `spicetify restore backup apply`).
 
 **"RJ unavailable: Cannot reach the RJ server…"**

@@ -1,4 +1,4 @@
-# SpotifyRJ 🎙️
+# RJ-spice 🎙️
 
 An AI **radio jockey for Spotify**. Between songs, playback pauses and an RJ voice
 sets the mood, shares a (real, verified) fact about the next song, or riffs on the
@@ -49,19 +49,19 @@ There's more detail in [docs/architecture.md](docs/architecture.md).
 
 ```powershell
 # 1. Server
-cd D:\dev\spotifyRJ\server
+cd D:\dev\RJ-spice\server
 copy .env.example .env          # then put your GEMINI_API_KEY in .env
 uv sync --extra tts             # first time: downloads PyTorch (CUDA) + Chatterbox, several GB
 uv run python -m rj             # first start downloads the voice model (~1-3 GB)
 
 # 2. Extension (in a second terminal)
-cd D:\dev\spotifyRJ\extension
+cd D:\dev\RJ-spice\extension
 npm install
 npm run install-extension       # build + copy into Spicetify + `spicetify apply`
 ```
 
 Then play a playlist in Spotify. Open the profile menu (avatar, top right), then
-**Spotify RJ → Settings… → Test connection**.
+**RJ-spice → Settings… → Test connection**.
 
 Step-by-step guides:
 
@@ -77,8 +77,8 @@ Step-by-step guides:
 ## Repository layout
 
 ```
-spotifyRJ/
-├── extension/                 Spicetify extension (TypeScript → dist/spotify-rj.js)
+RJ-spice/
+├── extension/                 Spicetify extension (TypeScript → dist/rj-spice.js)
 │   ├── src/app.ts             entry: menu, settings, starts the controller
 │   ├── src/controller.ts      the state machine: prefetch → ready → pause/speak → next
 │   ├── src/decide.ts          pure per-tick decision logic (unit tested)

@@ -171,7 +171,7 @@ def create_app(services: App | None = None) -> FastAPI:
         rj = App(settings, client, tts=build_tts(settings))
         app.state.rj = rj
         loader = asyncio.create_task(rj.start_tts())
-        log.info("SpotifyRJ server %s listening on http://%s:%s", __version__, settings.host, settings.port)
+        log.info("RJ-spice server %s listening on http://%s:%s", __version__, settings.host, settings.port)
         try:
             yield
         finally:
@@ -179,7 +179,7 @@ def create_app(services: App | None = None) -> FastAPI:
             rj.tts.executor.shutdown(wait=False, cancel_futures=True)
             await client.aclose()
 
-    app = FastAPI(title="SpotifyRJ companion server", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="RJ-spice companion server", version=__version__, lifespan=lifespan)
     # CORS: the extension runs on https://xpui.app.spotify.com and calls this
     # localhost server. allow_private_network answers Chromium's "Private
     # Network Access" preflight (public origin -> loopback address).

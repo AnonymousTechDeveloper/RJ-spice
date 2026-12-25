@@ -1,5 +1,5 @@
 /**
- * The settings popup (profile menu → Spotify RJ → Settings…).
+ * The settings popup (profile menu → RJ-spice → Settings…).
  * Plain DOM, styled with Spotify's own CSS variables so it matches any theme.
  *
  * Sections:
@@ -240,6 +240,6 @@ export function openSettings(controller: RJController, current: RJSettings, onSa
     }),
   ), output);
 
-  Spicetify.PopupModal.display({ title: "Spotify RJ", content: root, isLarge: true });
+  Spicetify.PopupModal.display({ title: "RJ-spice", content: root, isLarge: true });
   void refreshVoices();
 }

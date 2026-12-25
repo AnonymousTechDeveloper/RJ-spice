@@ -130,7 +130,7 @@ class Settings(BaseSettings):
 
     @property
     def user_agent(self) -> str:
-        return f"SpotifyRJ/0.1 ({self.http_contact})" if self.http_contact else "SpotifyRJ/0.1"
+        return f"RJ-spice/0.1 ({self.http_contact})" if self.http_contact else "RJ-spice/0.1"
 
 
 @lru_cache

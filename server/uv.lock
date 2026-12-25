@@ -2006,7 +2006,7 @@ wheels = [
 ]
 
 [[package]]
-name = "spotify-rj-server"
+name = "rj-spice-server"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

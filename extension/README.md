@@ -1,4 +1,4 @@
-# SpotifyRJ Spicetify extension
+# RJ-spice Spicetify extension
 
 ```powershell
 npm install
